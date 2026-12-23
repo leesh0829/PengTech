@@ -1,0 +1,47 @@
+name: Windows updater build and release
+on:
+  push:
+    branches: ['main']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-update-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:updates
+      - name: Native portable helper transaction checks
+        shell: powershell
+        run: ./windows-update/test-portable.ps1
+      - name: Package Windows application with existing identity
+        run: |
+          npm run build:win
+      - name: Generate metadata from the built installers
+        run: node windows-update/publish.cjs dist "${{ github.ref_type == 'tag' && github.ref_name || '' }}"
+      - name: Upload binary-only artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pengtech-windows-${{ github.sha }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            dist/*-setup.exe
+            dist/*-portable.exe
+            dist/*.zip
+            dist/latest.yml
+            dist/update-windows*.json
