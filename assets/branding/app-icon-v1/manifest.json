@@ -1,0 +1,5 @@
+{
+  "generator": "OpenAI built-in imagegen",
+  "project": "PengTech",
+  "prompt": "Use case: logo-brand. Asset type: final production square app icon, one icon only. Style: beautifully crafted modern app icon, crisp bold illustrated shapes, subtle sculptural depth, restrained soft lighting, high contrast, clean silhouette readable at 32 pixels, polished indie software identity. Composition: square 1:1 canvas, fully opaque colored background filling the entire canvas edge to edge, center the main emblem inside the middle 72 percent, generous consistent safe margin, no outer frame, no presentation mockup. No lettering, no words, no watermark, no tiny details, no collage, no multiple icons. Project context: PengTech. Subject: a charming small penguin head inside one floating rounded display frame, with two simple audio-wave bars at its side, representing a transparent reactive streaming avatar viewer. Palette: deep violet background, ivory and charcoal penguin, lilac frame and vibrant aqua audio accents."
+}
