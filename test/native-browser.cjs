@@ -12,7 +12,8 @@ if (process.argv.includes('--host-probe')) {
   const deadline = setTimeout(() => { trace('host-timeout'); app.exit(1); }, 15000);
   app.whenReady().then(() => { trace('host-ready'); console.log('PASS: native Electron host reaches app readiness.'); clearTimeout(deadline); app.quit(); });
 } else {
-const [directory, packaged, base, phase] = process.argv.slice(2);
+// Windows Electron rejects arguments after a URL; keep the fixture URL last.
+const [directory, packaged, phase, base] = process.argv.slice(2);
 if (process.platform !== 'win32' || !directory || !packaged || !base?.startsWith('http://127.0.0.1:')) throw new Error('Owned Windows browser fixture arguments required.');
 trace('fixture-arguments');
 app.disableHardwareAcceleration();
@@ -139,6 +140,7 @@ app.whenReady().then(async () => {
     assert.equal(state.bounds.height, 100);
     console.log('PASS: restart restores the edited object and leaves the removed object removed.');
   }
+  trace('phase-complete', { phase });
   clearTimeout(deadline); app.quit();
 }).catch(error => { console.error(error); app.exit(1); });
 

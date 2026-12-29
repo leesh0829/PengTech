@@ -16,14 +16,15 @@ function phase(number, base) {
     const trace = path.join(directory, `phase-${number}-trace.json`);
     const env = { ...process.env, ELECTRON_ENABLE_LOGGING: '1', ELECTRON_ENABLE_STACK_DUMPING: '1', PENGTECH_NATIVE_TRACE: trace };
     for (const key of Object.keys(env)) if (key.toUpperCase() === 'ELECTRON_RUN_AS_NODE' || key.toUpperCase() === 'ELECTRON_NO_ATTACH_CONSOLE') delete env[key];
-    const child = spawn(require('electron'), [path.join(__dirname, 'native-browser.cjs'), directory, packaged, base, String(number)], { env, stdio: ['ignore','pipe','pipe'] });
+    const child = spawn(require('electron'), [path.join(__dirname, 'native-browser.cjs'), directory, packaged, String(number), base], { env, stdio: ['ignore','pipe','pipe'] });
     let output = '';
     for (const [stream,destination] of [[child.stdout,process.stdout],[child.stderr,process.stderr]]) stream.on('data', data => { destination.write(data); if (output.length < 4*1024*1024) output += data; });
     const deadline = setTimeout(() => { child.kill(); reject(new Error('Owned synthetic Electron acceptance timed out.')); }, 70000);
     child.once('error', error => { clearTimeout(deadline); reject(error); });
     child.once('exit', code => {
       clearTimeout(deadline);
-      if (code === 0) resolve();
+      const completed = fs.existsSync(trace) ? JSON.parse(fs.readFileSync(trace, 'utf8')) : null;
+      if (code === 0 && completed?.stage === 'phase-complete' && completed.phase === String(number)) resolve();
       else { console.error('Native entry trace:', fs.existsSync(trace) ? fs.readFileSync(trace,'utf8') : 'entrypoint not reached'); console.error(output); reject(new Error(`Native browser acceptance phase ${number} exited ${code}`)); }
     });
   });

@@ -63,3 +63,4 @@ Files: main.js, package.json/lock, README.md, test/native-browser.cjs, test/run-
 - Native Windows execution is pending CI; Node validation does not claim GUI acceptance.
 
 - Whole-branch fresh review: one Important resize-listener finding. Regression RED (210×90 vs 220×100), fixed by retaining controls during bounds-only updates; full canonical suite GREEN 32/32. Native harness extended with the same continuous gesture. No other actionable findings.
+- Native runs 52495559498 / 52497259425: Windows packaging and 32 Node tests passed, but fixture launch stopped before JS with exit -1. Electron v37.10.3 `shell/app/command_line_args.cc` rejects any argument following a URL; the fixture passed its phase after its HTTP URL. Reordered test-only arguments to keep URL last, strengthened host probe with the same argument shape, and require explicit phase-complete markers. Canonical Node suite remains 32/32. Native UI acceptance still required before release.
