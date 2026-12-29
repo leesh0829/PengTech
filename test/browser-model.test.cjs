@@ -99,3 +99,28 @@ test('minimum resize anchors the opposite edge and rejects invalid pointer delta
     { x: 30, y: 60, width: 80, height: 40 });
   assert.throws(() => resizeBounds(bounds, { dx: NaN, dy: 0 }));
 });
+
+
+test('settings never save a collection that cannot be reopened because of the read-size limit', t => {
+  const { file, store } = fixture(t);
+  const example = store.add({ name: 'Widget', url: 'https://example.invalid/'+'x'.repeat(7900) });
+  const objects = [];
+  for (let i=0;;i++) {
+    objects.push({ ...example, id: '00000000-0000-0000-0000-'+i.toString(16).padStart(12,'0') });
+    if (Buffer.byteLength(JSON.stringify({ schemaVersion: 1, objects }, null, 2)) > 2*1024*1024-1) { objects.pop(); break; }
+  }
+  fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, objects }, null, 2));
+  const loaded = new BrowserObjectStore(file);
+  try { loaded.add({ name: 'Another', url: example.url }); } catch {}
+  assert.deepEqual(new BrowserObjectStore(file).list(), loaded.list());
+});
+
+test('case variants of the same persistent ID cannot create overlapping session stores', t => {
+  const { file, store } = fixture(t);
+  const object = store.add({ name: 'Widget', url: widget });
+  const id = 'abcdef01-0000-0000-0000-000000000001';
+  fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, objects: [{ ...object, id }, { ...object, id: id.toUpperCase() }] }));
+  const before = fs.readFileSync(file);
+  assert.throws(() => new BrowserObjectStore(file));
+  assert.deepEqual(fs.readFileSync(file), before);
+});

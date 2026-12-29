@@ -6,6 +6,9 @@ const path = require('path');
 const { URL, pathToFileURL } = require('url');
 const { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen, shell } = require('electron');
 const WebSocket = require('ws');
+const { BrowserObjectStore } = require('./browser-objects/model.cjs');
+const { BrowserObjectController } = require('./browser-objects/controller.cjs');
+const { startViewer } = require('./browser-objects/startup.cjs');
 
 const DEFAULT_URL = 'https://reactive.fugi.tech/custom/i4t320jcxhuz';
 const MIN_WIDTH = 180;
@@ -20,6 +23,8 @@ let discordProxy = null;
 let sessionConfigured = false;
 let tray = null;
 let statePath = '';
+let browserObjects = null;
+let reactiveInitialized = false;
 let state = {
   url: DEFAULT_URL,
   editMode: false,
@@ -127,6 +132,8 @@ function buildControlMenuTemplate(window) {
   const isMainWindow = Boolean(targetWindow && targetWindow === mainWindow);
 
   return [
+    ...(browserObjects ? browserObjects.managementTemplate() : [{ label: '브라우저 오브젝트 설정 확인 필요', enabled: false }]),
+    { type: 'separator' },
     { label: '업데이트 확인…', click: () => { void updateController?.check(true); } },
     {
       label: '링크 변경...',
@@ -259,15 +266,8 @@ function buildControlMenuTemplate(window) {
     },
     { type: 'separator' },
     {
-      label: '메인 창 보기',
-      click: () => {
-        if (!mainWindow || mainWindow.isDestroyed()) {
-          return;
-        }
-
-        mainWindow.show();
-        mainWindow.focus();
-      }
+      label: 'Discord 오브젝트 보기',
+      click: () => { showMainWindow(); }
     },
     {
       label: '종료',
@@ -2119,12 +2119,16 @@ function showContextMenu(window) {
   menu.popup({ window });
 }
 
-function openMenuAtCursor() {
-  if (!mainWindow || mainWindow.isDestroyed()) {
-    return;
-  }
+function showMainWindow() {
+  if ((!mainWindow || mainWindow.isDestroyed()) && reactiveInitialized) createWindow();
+  if (mainWindow && !mainWindow.isDestroyed()) { mainWindow.show(); mainWindow.focus(); }
+}
 
+function openMenuAtCursor() {
   const { x, y } = screen.getCursorScreenPoint();
+  const objectId = browserObjects?.windowAtPoint({ x, y });
+  if (objectId) { browserObjects.popup(objectId, { x, y }); return; }
+  if (!mainWindow || mainWindow.isDestroyed()) return;
   const menu = buildControlMenu(mainWindow);
 
   menu.popup({
@@ -2139,12 +2143,8 @@ function createTray() {
   tray.setToolTip('PengTech Floating Viewer');
   refreshTrayMenu();
   tray.on('click', () => {
-    if (!mainWindow || mainWindow.isDestroyed()) {
-      return;
-    }
-
-    mainWindow.show();
-    mainWindow.focus();
+    browserObjects?.showAll();
+    showMainWindow();
   });
   tray.on('right-click', () => {
     refreshTrayMenu();
@@ -2212,6 +2212,7 @@ function openDashboardWindow() {
 }
 
 function createWindow() {
+  reactiveInitialized = true;
   mainWindow = new BrowserWindow({
     ...state.bounds,
     minWidth: MIN_WIDTH,
@@ -2310,38 +2311,46 @@ ipcMain.on('app:open-dashboard', () => {
 });
 
 let updateController;
-app.whenReady().then(() => {
-  statePath = path.join(app.getPath('userData'), 'fugitech-window-state.json');
-  loadState();
-  globalShortcut.register('CommandOrControl+Shift+M', () => {
-    openMenuAtCursor();
-  });
-  createTray();
-  startDiscordProxy().finally(() => {
-    refreshDiagnostics().finally(() => {
-      createWindow();
-      updateController = require('./windows-update/client.cjs').installUpdates({ app, dialog, Menu, BrowserWindow }, require('./windows-update/config.json'));
-    });
-  });
-
-  setInterval(() => {
-    refreshDiagnostics();
-  }, 5000);
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => { browserObjects?.showAll(); showMainWindow(); });
+  app.whenReady().then(() => {
+    statePath = path.join(app.getPath('userData'), 'fugitech-window-state.json');
+    loadState();
+    try {
+      browserObjects = new BrowserObjectController({
+        electron: { BrowserWindow, ipcMain, Menu, dialog, shell },
+        store: new BrowserObjectStore(path.join(app.getPath('userData'), 'browser-objects.json')),
+        icon: app.isPackaged ? path.join(process.resourcesPath, 'app-icon.ico') : path.join(__dirname, 'assets/branding/app-icon-v1/icon.ico'),
+        onChange: refreshTrayMenu, quit: () => app.quit()
+      });
+    } catch (error) {
+      dialog.showErrorBox('브라우저 오브젝트 설정 확인', '기존 브라우저 설정 파일은 보존했습니다.\n' + error.message);
     }
+    globalShortcut.register('CommandOrControl+Shift+M', openMenuAtCursor);
+    let primaryReady;
+    const startupWindow = new Promise(resolve => { primaryReady = resolve; });
+    void startViewer({ browserObjects, createTray,
+      installUpdates: () => {
+        updateController = require('./windows-update/client.cjs').installUpdates({ app, dialog, Menu, BrowserWindow },
+          require('./windows-update/config.json'), { startupWindow });
+      },
+      startDiscord: startDiscordProxy, refreshDiagnostics,
+      createReactive: () => { createWindow(); primaryReady(mainWindow); }
+    }).catch(error => dialog.showErrorBox('Discord 오브젝트 시작 실패', error.message));
+    setInterval(() => { void refreshDiagnostics(); }, 5000);
+    app.on('activate', () => { browserObjects?.showAll(); showMainWindow(); });
   });
-});
+}
+app.on('before-quit', () => { browserObjects?.prepareForQuit(); });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
+  if (!tray && process.platform !== 'darwin') app.quit();
 });
 
 app.on('will-quit', () => {
+  browserObjects?.dispose();
   globalShortcut.unregisterAll();
   tray?.destroy();
   tray = null;

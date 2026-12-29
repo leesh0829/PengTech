@@ -47,8 +47,17 @@ Interface: BrowserObjectController receives Electron dependencies/store/save-men
 
 Files: main.js, package.json/lock, README.md, test/native-browser.cjs, test/run-native-browser.cjs; local bootstrap/handoff outside the repo.
 
-- [ ] Integrate tray/hotkey menus and start browser windows before the Discord proxy. Keep legacy profile separate and preserve browser state on quit.
-- [ ] Add a real packaged-module Windows harness for local synthetic widgets, preload/IPC, session independence, editing/removal and reopen.
+- [x] Integrate tray/hotkey menus and start browser windows before the Discord proxy. Keep legacy profile separate and preserve browser state on quit.
+- [x] Add a real packaged-module Windows harness for local synthetic widgets, preload/IPC, session independence, editing/removal and reopen.
 - [ ] Bump 1.0.3, include browser modules in packaging, run the canonical Node suite and native build acceptance.
 - [ ] Review the whole branch fresh, resolve material findings with tests, merge/push within existing authorization, publish verified artifacts in PengTech Releases.
 - [ ] Prepare a native installation/configuration handoff with the actual private widget link only in a local bootstrap file.
+
+## Execution ledger
+
+- T1 commit 64096b1: RED missing model -> GREEN 19 tests including existing updater suite.
+- T2 commit fefaad8: RED missing controller -> GREEN 24, then form load-error regression RED -> GREEN 26.
+- T3: generic sessions/preload/store are separate from the Reactive state and initialize before Discord. A real packaged-main Windows harness exercises editing, IPC, transparency and restart using only synthetic local pages.
+- Ruling: preserve the updater's primary-renderer startup gate via an explicit startup-window promise; a loaded unrelated widget must not acknowledge the update. Regression RED -> GREEN.
+- Model review: prevent saving a collection larger than the read limit and normalize persistent IDs before duplicate checks so Windows session folders cannot collide by case; both regressions RED -> GREEN.
+- Native Windows execution is pending CI; Node validation does not claim GUI acceptance.

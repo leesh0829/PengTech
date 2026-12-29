@@ -32,7 +32,7 @@ and update metadata; portable/helper native execution has not been validated fro
 The public source and release destination is leesh0829/PengTech.
 config.json and package.json generic publish metadata pin that same repository.
 The Windows workflow tests and builds actual installers and uploads the verified files as artifacts.
-After native validation, run node windows-update/publish.cjs dist v1.0.2 (or the matching package version)
+After native validation, run node windows-update/publish.cjs dist v1.0.3 (or the matching package version)
 and publish setup/portable EXEs plus update-windows.json, update-windows-portable.json and latest.yml
 to the matching stable release in this repository. Packaging itself does not publish a release.
 
@@ -41,3 +41,7 @@ release contains the same new installer bytes with metadata pinned to the old ad
 clients can update normally. The installed 1.0.2 client then uses this public source repository for
 all future updates. Do not delete that compatibility release while 1.0.1 installations still use it.
 No additional release repository or cross-repository CI credential is required for future releases.
+
+The multi-object app supplies a promise for the primary renderer during startup acknowledgement.
+A separate browser widget cannot prematurely acknowledge an update before the primary renderer
+finishes loading. Browser-object state remains in userData, outside installer replacement files.

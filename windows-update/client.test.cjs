@@ -201,3 +201,29 @@ test('public PengTech feed discovers same-repository installers and rejects the 
     releaseUrl: 'https://github.com/leesh0829/PengTech-Windows-Releases/releases/tag/v1.2.0' };
   assert.throws(() => manifest(retired, actual, '1.0.1', 'nsis', 'v1.2.0'));
 });
+
+
+test('startup acknowledgement waits for the chosen primary renderer instead of an unrelated browser widget', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'desktop-update-ready-test-'));
+  const marker = path.join(directory, 'startup-ready');
+  const previous = process.env.DESKTOP_UPDATE_READY_FILE;
+  process.env.DESKTOP_UPDATE_READY_FILE = marker;
+  let resolvePrimary;
+  const startupWindow = new Promise(resolve => { resolvePrimary = resolve; });
+  const primaryContents = new EventEmitter(); primaryContents.isLoading = () => true;
+  const app = Object.assign(new EventEmitter(), { isPackaged: false, getPath: key => key === 'temp' ? os.tmpdir() : directory });
+  const Menu = { getApplicationMenu: () => null, buildFromTemplate: template => ({ items: template }), setApplicationMenu() {} };
+  try {
+    installUpdates({ app, Menu, dialog: { showMessageBox: async () => ({ response: 0 }) },
+      BrowserWindow: { getAllWindows: () => [{ webContents: { isLoading: () => false } }] } }, cfg, { startupWindow });
+    assert.equal(await fs.stat(marker).then(() => true, () => false), false);
+    resolvePrimary({ webContents: primaryContents });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(await fs.stat(marker).then(() => true, () => false), false);
+    primaryContents.emit('did-finish-load');
+    assert.equal(await fs.readFile(marker, 'utf8'), 'ready');
+  } finally {
+    if (previous === undefined) delete process.env.DESKTOP_UPDATE_READY_FILE; else process.env.DESKTOP_UPDATE_READY_FILE = previous;
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});

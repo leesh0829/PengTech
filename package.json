@@ -1,16 +1,18 @@
 {
   "name": "pengtech-floating-viewer",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Always-on-top transparent desktop viewer for PengTech reactive overlays.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "validate": "node --check main.js && node --check preload.js",
     "build": "electron-builder",
-    "build:win": "npm run build:win:nsis && npm run build:win:portable",
+    "build:win": "npm run build:win:nsis && npm run build:win:portable && npm run test:browser-native",
     "build:win:nsis": "electron-builder --win nsis --config.nsis.artifactName=PengTech-Floating-Viewer-${version}-setup.${ext}",
     "build:win:portable": "electron-builder --win portable --config.portable.artifactName=PengTech-Floating-Viewer-${version}-portable.${ext}",
-    "test:updates": "node --test windows-update/client.test.cjs"
+    "test:updates": "npm test",
+    "test": "node --check main.js && node --check preload.js && node --check browser-objects/form.js && node --check test/native-browser.cjs && node --check test/run-native-browser.cjs && node --test test/*.test.cjs windows-update/client.test.cjs",
+    "test:browser-native": "node test/run-native-browser.cjs"
   },
   "keywords": [
     "electron",
@@ -39,7 +41,9 @@
       "preload.js",
       "package.json",
       "node_modules/**/*",
-      "windows-update/**/*"
+      "windows-update/**/*",
+      "browser-objects/**/*",
+      "assets/branding/app-icon-v1/icon.ico"
     ],
     "win": {
       "target": [

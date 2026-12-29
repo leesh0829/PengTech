@@ -23,7 +23,7 @@ function normalizeObject(value) {
   if (typeof value.id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value.id)) throw new Error('오브젝트 ID가 올바르지 않습니다.');
   const url = normalizeUrl(value.url);
   if (typeof value.name !== 'string' || !value.name.trim() || value.name.length > 120) throw new Error('오브젝트 이름은 1~120자로 입력해 주세요.');
-  const result = { id: value.id, name: value.name.trim(), url, bounds: normalizeBounds(value.bounds) };
+  const result = { id: value.id.toLowerCase(), name: value.name.trim(), url, bounds: normalizeBounds(value.bounds) };
   for (const key of ['editMode', 'clickThrough', 'alwaysOnTop', 'visible']) {
     if (typeof value[key] !== 'boolean') throw new Error('오브젝트 표시 설정 형식이 올바르지 않습니다.');
     result[key] = value[key];
@@ -58,12 +58,14 @@ class BrowserObjectStore {
   list() { return copy(this.objects); }
   get(id) { const item = this.objects.find(item => item.id === id); return item ? copy(item) : null; }
   commit(objects) {
+    const serialized = JSON.stringify({ schemaVersion: 1, objects }, null, 2) + '\n';
+    if (Buffer.byteLength(serialized) > 2 * 1024 * 1024) throw new Error('브라우저 설정 용량이 너무 큽니다. 기존 설정은 유지했습니다.');
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     const temporary = `${this.file}.tmp-${randomUUID()}`;
     let fd = null, created = false;
     try {
       fd = fs.openSync(temporary, 'wx', 0o600); created = true;
-      fs.writeFileSync(fd, JSON.stringify({ schemaVersion: 1, objects }, null, 2) + '\n');
+      fs.writeFileSync(fd, serialized);
       fs.fsyncSync(fd); fs.closeSync(fd); fd = null;
       fs.renameSync(temporary, this.file);
     } catch (error) {

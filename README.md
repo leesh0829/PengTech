@@ -4,7 +4,7 @@
 
 # PengTech Floating Viewer
 
-PengTech Reactive 링크를 투명한 항상-위 창으로 띄우는 Electron 앱입니다.
+Discord Reactive와 일반 웹 위젯을 각각 투명한 항상-위 창으로 띄우는 Electron 앱입니다.
 
 ## 저장소와 배포
 
@@ -14,7 +14,21 @@ PengTech Reactive 링크를 투명한 항상-위 창으로 띄우는 Electron �
 
 1.0.2부터 자동 업데이트도 이 저장소의 Releases를 사용합니다. 기존 1.0.1 설치 앱이 전환할 수 있도록 예전 배포 주소에는 마지막 호환 업데이트를 남겨 둡니다.
 
+## 브라우저 오브젝트 여러 개 사용
+
+1. 트레이 아이콘 우클릭 또는 `Ctrl+Shift+M` 메뉴에서 **브라우저 오브젝트 추가...**를 선택합니다.
+2. 이름과 HTTP(S) 링크를 입력합니다. Pulsoid 심박수·시계 등 일반 웹 위젯은 Discord 연결 없이 표시됩니다.
+3. 새 창의 편집 막대를 드래그하고 모서리에서 크기를 조절한 뒤 **완료**를 누릅니다.
+4. 메뉴의 **브라우저 오브젝트** 목록에서 각각 이름·링크 수정, 표시/숨김, 클릭 통과, 항상 위, 삭제를 설정합니다.
+
+브라우저 창 위에 마우스를 두고 `Ctrl+Shift+M`을 누르면 해당 창의 메뉴가 열립니다. 링크·위치·크기·표시 상태는 재실행해도 유지됩니다. 기존 Discord 오브젝트와 그 설정은 그대로 사용합니다.
+
+개인 위젯 링크는 소스에 하드코딩하지 않고 사용자 데이터 폴더의 `browser-objects.json`에만 저장합니다. 브라우저마다 분리된 세션을 사용하며 Discord 프록시나 연결 경고는 적용하지 않습니다. 페이지 자체에 불투명한 그림/요소가 있으면 그 내용은 유지되고 창과 페이지 배경을 투명하게 표시합니다.
+
 ## 기능
+
+- 투명 브라우저 오브젝트 여러 개 추가·수정·삭제
+- 창별 이름·링크·크기·위치·클릭 통과·항상 위·표시 상태 저장
 
 - 기본 테스트 링크 내장: `https://reactive.fugi.tech/custom/i4t320jcxhuz`
 - 투명 배경 창
@@ -28,7 +42,7 @@ PengTech Reactive 링크를 투명한 항상-위 창으로 띄우는 Electron �
 
 ## 실행
 
-이 앱은 Discord Desktop RPC(`127.0.0.1:6463~6472`)에 직접 연결해야 하므로 실제 사용은 **Windows에서 실행**해야 합니다.
+Windows 배포를 기준으로 사용합니다. Discord 오브젝트만 Discord Desktop RPC(`127.0.0.1:6463~6472`)를 사용하며, 일반 브라우저 오브젝트는 Discord 없이 동작합니다.
 
 ```bash
 npm install
@@ -44,7 +58,7 @@ npm install
 npm run build:win
 ```
 
-빌드 결과물은 `dist/` 폴더에 생성됩니다.
+빌드 결과물은 `dist/` 폴더에 생성됩니다. `build:win`은 패키징 후 실제 Windows Electron에서 위젯·메뉴·링크 편집·세션 분리·재시작 검증도 실행합니다. 테스트는 별도의 임시 프로필과 가상 위젯만 사용합니다.
 
 ## 조작
 
@@ -70,3 +84,11 @@ npm run build:win
 
 - Electron의 `setIgnoreMouseEvents()`는 창의 마우스 입력 전체를 무시하므로, 클릭 스루가 켜진 상태에서는 우클릭으로 메뉴를 직접 열 수 없습니다.
 - 이 상태에서는 `Ctrl+Shift+M` 또는 트레이 아이콘 우클릭으로 동일한 메뉴를 열도록 구현했습니다.
+
+## 검증
+
+```bash
+npm test
+```
+
+Node 테스트는 설정 보존, URL·IPC 검증과 업데이트를 확인합니다. 실제 Windows UI 검증은 Windows에서 `npm run build:win` 또는 빌드 후 `npm run test:browser-native`로 실행합니다. WSL에서 Windows Electron 실행 파일을 실행하지 않습니다.

@@ -89,9 +89,14 @@ function installUpdates(electron, cfg, dependencies = {}) {
   const ready = process.env.DESKTOP_UPDATE_READY_FILE;
   if (ready && path.basename(ready) === 'startup-ready' && path.dirname(ready).startsWith(path.join(app.getPath('temp'), 'desktop-update-'))) {
     const markReady = () => { try { fs.writeFileSync(ready, 'ready', { flag: 'wx' }); } catch {} };
-    const window = electron.BrowserWindow?.getAllWindows()[0];
-    if (window?.webContents.isLoading()) window.webContents.once('did-finish-load', markReady);
-    else markReady();
+    const acknowledge = window => {
+      if (window?.isDestroyed?.()) return;
+      if (window?.webContents.isLoading()) window.webContents.once('did-finish-load', markReady);
+      else markReady();
+    };
+    if (dependencies.startupWindow !== undefined) {
+      Promise.resolve(dependencies.startupWindow).then(window => { if (window) acknowledge(window); }).catch(() => {});
+    } else acknowledge(electron.BrowserWindow?.getAllWindows()[0]);
     delete process.env.DESKTOP_UPDATE_READY_FILE;
   }
   const fetcher = dependencies.transfer || transfer;
