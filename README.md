@@ -8,9 +8,11 @@ PengTech Reactive 링크를 투명한 항상-위 창으로 띄우는 Electron �
 
 ## 저장소와 배포
 
-- 소스 저장소: [leesh0829/PengTech](https://github.com/leesh0829/PengTech) (비공개)
-- 설치 파일: [PengTech Windows 배포](https://github.com/leesh0829/PengTech-Windows-Releases/releases)
-- 소스 변경 시 GitHub Actions의 실제 Windows 환경에서 테스트·빌드하고 설치 파일과 업데이트 정보를 검증합니다. 공개 배포 저장소에는 설치 파일과 업데이트 정보만 올립니다.
+- 소스 저장소: [leesh0829/PengTech](https://github.com/leesh0829/PengTech) (공개)
+- 설치 파일: [PengTech Windows 배포](https://github.com/leesh0829/PengTech/releases)
+- 소스 변경 시 GitHub Actions의 실제 Windows 환경에서 테스트·빌드하고 설치 파일과 업데이트 정보를 검증합니다. 소스와 설치 파일·업데이트 정보는 이 저장소 하나에서 관리합니다.
+
+1.0.2부터 자동 업데이트도 이 저장소의 Releases를 사용합니다. 기존 1.0.1 설치 앱이 전환할 수 있도록 예전 배포 주소에는 마지막 호환 업데이트를 남겨 둡니다.
 
 ## 기능
 

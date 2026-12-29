@@ -1,6 +1,6 @@
 {
   "name": "pengtech-floating-viewer",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Always-on-top transparent desktop viewer for PengTech reactive overlays.",
   "main": "main.js",
   "scripts": {
@@ -69,7 +69,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://github.com/leesh0829/PengTech-Windows-Releases/releases/latest/download/"
+        "url": "https://github.com/leesh0829/PengTech/releases/latest/download/"
       }
     ]
   }

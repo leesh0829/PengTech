@@ -181,3 +181,23 @@ test('staging retention preserves active work and at most one bounded-age recove
     await cleanupStages(dir,Date.now()+8*86400000);assert.equal((await fs.readdir(dir)).length,0);
   }finally{await fs.rm(dir,{recursive:true,force:true});}
 });
+
+test('public PengTech feed discovers same-repository installers and rejects the retired feed', async () => {
+  const actual = require('./config.json');
+  const publicInfo = { applicationId: 'com.adelie.pengtechfloatingviewer', version: '1.2.0',
+    assetUrl: 'https://github.com/leesh0829/PengTech/releases/download/v1.2.0/PengTech-Floating-Viewer-1.2.0-setup.exe',
+    sha256: info.sha256, size: body.length, releaseUrl: 'https://github.com/leesh0829/PengTech/releases/tag/v1.2.0', format: 'nsis' };
+  const expected = ['https://api.github.com/repos/leesh0829/PengTech/releases?per_page=100',
+    'https://github.com/leesh0829/PengTech/releases/download/v1.2.0/update-windows.json'];
+  let calls = 0;
+  const fetcher = async url => {
+    assert.equal(url, expected[calls++]);
+    return Buffer.from(JSON.stringify(calls === 1 ? [{ tag_name: 'v1.2.0' }] : publicInfo));
+  };
+  assert.deepEqual(await discover(actual, '1.0.1', 'nsis', undefined, fetcher), publicInfo);
+  assert.equal(calls, 2);
+  const retired = { ...publicInfo,
+    assetUrl: 'https://github.com/leesh0829/PengTech-Windows-Releases/releases/download/v1.2.0/App-setup.exe',
+    releaseUrl: 'https://github.com/leesh0829/PengTech-Windows-Releases/releases/tag/v1.2.0' };
+  assert.throws(() => manifest(retired, actual, '1.0.1', 'nsis', 'v1.2.0'));
+});

@@ -29,12 +29,15 @@ Run windows-update/test-portable.ps1 in Windows PowerShell to verify native tran
 The Windows workflow builds only Windows distributions. It publishes only matched binary artifacts
 and update metadata; portable/helper native execution has not been validated from WSL.
 
-The verified public binary-only destination is leesh0829/PengTech-Windows-Releases.
-config.json and package.json generic publish metadata pin that same feed. No source
-repository or source upload is configured; the local .github workflow remains a template.
-No release is published by packaging. From native Windows after npm run build:win,
-run node windows-update/publish.cjs dist v1.0.1 to generate version/hash/size-matched
-metadata. Upload only reviewed setup/portable EXEs plus update-windows.json,
-update-windows-portable.json and latest.yml to the matching stable binary release.
-Do not upload source archives, project files or private implementation material.
-Until a verified newer stable release exists, checks may report no update.
+The public source and release destination is leesh0829/PengTech.
+config.json and package.json generic publish metadata pin that same repository.
+The Windows workflow tests and builds actual installers and uploads the verified files as artifacts.
+After native validation, run node windows-update/publish.cjs dist v1.0.2 (or the matching package version)
+and publish setup/portable EXEs plus update-windows.json, update-windows-portable.json and latest.yml
+to the matching stable release in this repository. Packaging itself does not publish a release.
+
+Version 1.0.1 clients pin the previous PengTech-Windows-Releases feed. Its final v1.0.2 compatibility
+release contains the same new installer bytes with metadata pinned to the old address, so those
+clients can update normally. The installed 1.0.2 client then uses this public source repository for
+all future updates. Do not delete that compatibility release while 1.0.1 installations still use it.
+No additional release repository or cross-repository CI credential is required for future releases.
