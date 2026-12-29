@@ -49,9 +49,9 @@ Files: main.js, package.json/lock, README.md, test/native-browser.cjs, test/run-
 
 - [x] Integrate tray/hotkey menus and start browser windows before the Discord proxy. Keep legacy profile separate and preserve browser state on quit.
 - [x] Add a real packaged-module Windows harness for local synthetic widgets, preload/IPC, session independence, editing/removal and reopen.
-- [ ] Bump 1.0.3, include browser modules in packaging, run the canonical Node suite and native build acceptance.
-- [ ] Review the whole branch fresh, resolve material findings with tests, merge/push within existing authorization, publish verified artifacts in PengTech Releases.
-- [ ] Prepare a native installation/configuration handoff with the actual private widget link only in a local bootstrap file.
+- [x] Bump 1.0.3, include browser modules in packaging, run the canonical Node suite and native build acceptance.
+- [x] Review the whole branch fresh, resolve material findings with tests, merge/push within existing authorization, publish verified artifacts in PengTech Releases.
+- [x] Prepare a native installation/configuration handoff with the actual private widget link only in a local bootstrap file.
 
 ## Execution ledger
 
@@ -65,3 +65,6 @@ Files: main.js, package.json/lock, README.md, test/native-browser.cjs, test/run-
 - Whole-branch fresh review: one Important resize-listener finding. Regression RED (210×90 vs 220×100), fixed by retaining controls during bounds-only updates; full canonical suite GREEN 32/32. Native harness extended with the same continuous gesture. No other actionable findings.
 - Native runs 52495559498 / 52497259425: Windows packaging and 32 Node tests passed, but fixture launch stopped before JS with exit -1. Electron v37.10.3 `shell/app/command_line_args.cc` rejects any argument following a URL; the fixture passed its phase after its HTTP URL. Reordered test-only arguments to keep URL last, strengthened host probe with the same argument shape, and require explicit phase-complete markers. Canonical Node suite remains 32/32. Native UI acceptance still required before release.
 - Native run 52498514421 reached the actual packaged UI: multiple transparent windows, sender-bound IPC, continuous resizing, default-session isolation, form link edits, show/hide and removal passed. It then exposed a native geometry persistence gap: Windows `setBounds` emits `resize`, whereas `resized` is normally manual-only. Updated the event boundary to realistic `move`/`resize`; new resize-only reopen regression RED (saved 360×160 vs native 260×100) -> GREEN 33/33 after observing these general geometry events. Native restart acceptance remains pending the next run.
+
+- Native run 52499370170: SUCCESS for d5b7a871f9cc1a240a32510e65f5b4ebbb19783a. All 33 Node tests and native portable helper checks passed. Real packaged-main UI and restart phases both completed with explicit markers. NSIS/portable binaries and five metadata/artifact files verified; user-profile installation and the private live widget remain a Windows handoff.
+- Published v1.0.3 in the public source repository only after successful native acceptance. GitHub stored asset sizes/SHA-256 match the five verified native artifacts. The local Windows handoff backs up the existing app/settings, applies the private widget once, and preserves the legacy Reactive file; it does not auto-launch the app.
