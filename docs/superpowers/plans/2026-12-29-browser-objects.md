@@ -39,9 +39,9 @@ Interface: BrowserObjectStore(file), list/get/add/update/remove; validate URL an
 Files: browser-objects/controller.cjs, preload.cjs, overlay.cjs, dialog.cjs; test/browser-controller.test.cjs.
 Interface: BrowserObjectController receives Electron dependencies/store/save-menu hooks and exposes openAll/add/edit/remove/show/hide/menu/windowAtPoint/dispose. Dedicated IPC resolves only the sender's managed main frame.
 
-- [ ] Write failing tests for independent windows, menu actions, state isolation, lifecycle, IPC and dialog validation.
-- [ ] Implement transparent native options, isolated sessions, controls and sender-bound events; run the full suite.
-- [ ] Commit the controller and controls.
+- [x] Write failing tests for independent windows, menu actions, state isolation, lifecycle, IPC and dialog validation.
+- [x] Implement transparent native options, isolated sessions, controls and sender-bound events; run the full suite.
+- [x] Commit the controller and controls.
 
 ### Task 3: App integration, packaged native acceptance and release
 

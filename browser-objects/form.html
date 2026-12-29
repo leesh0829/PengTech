@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<title>브라우저 오브젝트</title><link rel="stylesheet" href="form.css"><script defer src="form.js"></script></head>
+<body><form id="form"><h1 id="title">브라우저 오브젝트</h1>
+<p>투명하게 띄울 페이지의 이름과 링크를 입력하세요.</p>
+<label for="name">이름</label><input id="name" maxlength="120" placeholder="예: 심박수" autocomplete="off">
+<label for="url">링크</label><input id="url" type="url" required placeholder="https://example.com/widget" autocomplete="off">
+<p id="error" role="alert"></p><div class="actions"><button id="cancel" type="button">취소</button><button type="submit" class="primary">저장</button></div>
+</form></body></html>
