@@ -34,7 +34,11 @@ class Window extends EventEmitter {
   setIgnoreMouseEvents(enabled) { this.ignore = enabled; }
   setTitle(title) { this.title = title; }
   getBounds() { return { ...this.bounds }; }
-  setBounds(bounds) { this.bounds = { ...bounds }; this.emit('moved'); this.emit('resized'); }
+  setBounds(bounds) {
+    const before = this.bounds; this.bounds = { ...bounds };
+    if (before.x !== bounds.x || before.y !== bounds.y) this.emit('move');
+    if (before.width !== bounds.width || before.height !== bounds.height) this.emit('resize');
+  }
   show() { this.visible = true; }
   hide() { this.visible = false; }
   focus() { this.emit('focus'); }
@@ -193,4 +197,17 @@ test('a continuous resize gesture survives the main-process bounds updates until
   dom.pointer(dom.window, 'pointerup', 20, 20);
   dom.pointer(dom.window, 'pointermove', 30, 30);
   assert.equal(store.get(object.id).bounds.width, 220);
+});
+
+
+test('resize-only native geometry changes persist across reopen without requiring a moved or resized event', async t => {
+  const { controller, store } = fixture(t);
+  const first = controller.add({ name: 'One', url: 'https://example.invalid/one' });
+  const second = controller.add({ name: 'Two', url: 'https://example.invalid/two' });
+  await Promise.all([controller.whenLoaded(first.id), controller.whenLoaded(second.id)]);
+  const window = controller.window(first.id);
+  const expected = { ...window.getBounds(), width: 260, height: 100 };
+  window.setBounds(expected);
+  assert.deepEqual(new BrowserObjectStore(store.file).get(first.id).bounds, expected);
+  assert.deepEqual(store.get(second.id), second);
 });

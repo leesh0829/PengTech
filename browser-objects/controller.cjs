@@ -65,7 +65,8 @@ class BrowserObjectController {
     const remember = () => {
       if (!this.quitting && this.store.get(id)) this.safe(() => { this.store.update(id, { bounds: window.getBounds() }); });
     };
-    window.on('moved', remember); window.on('resized', remember);
+    // Also track programmatic/OS geometry changes; `resized` is manual-only on Windows.
+    window.on('move', remember); window.on('resize', remember);
     window.on('close', event => { if (!this.quitting && this.store.get(id)) { event.preventDefault(); this.safe(() => this.hide(id)); } });
     window.on('closed', () => { if (this.windows.get(id)?.window === window) this.windows.delete(id); this.changed(); });
     this.apply(id); this.load(id, object.url);

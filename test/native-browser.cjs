@@ -118,6 +118,7 @@ app.whenReady().then(async () => {
     assert.equal(read().objects.find(object => object.id === clockId).url, base+'/two');
     assert.equal(await heart.webContents.executeJavaScript("document.body.textContent.includes('Discord')"), false);
     heart.setBounds({ x: 70, y: 80, width: 260, height: 100 });
+    assert.equal(heart.getBounds().height, 100, 'Synthetic native resize must take effect before persistence is checked.');
     await heart.webContents.executeJavaScript('window.pengtechBrowser.setEditMode(false)');
     await waitFor(() => read().objects.find(object => object.id === heartId).editMode === false, 'Renderer IPC did not update its own object.');
     assert.equal(read().objects.find(object => object.id === clockId).editMode, true);
