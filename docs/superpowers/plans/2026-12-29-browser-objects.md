@@ -1,0 +1,54 @@
+# Multiple Browser Objects Implementation Plan
+
+> **For agentic workers:** Use superpowers:executing-plans inline; perform one final fresh whole-branch review. Follow the user's autonomous execution instructions without design/continuation permission prompts.
+
+**Goal:** Add independent editable transparent browser objects alongside the existing Reactive overlay.
+
+**Architecture:** A separate model and browser controller store per-object state without changing the Reactive profile. Dedicated preload/IPC and per-object sessions isolate generic pages from Discord integration.
+
+**Tech Stack:** Existing Electron 37, Node stdlib/tests, native Windows CI, existing updater and packaging.
+
+**Spec:** ../specs/2026-12-29-browser-objects.md
+
+## Global constraints
+
+- Preserve existing app identity, Reactive source behavior, userData and existing updater validation.
+- Keep the supplied real widget link outside all public Git content and artifacts.
+- Never execute Windows binaries or GUI workflows in WSL; use Windows CI and a native handoff.
+- Use the existing local dependencies and native build entrypoint; no new runtime library is needed.
+
+## Review focus
+
+- Malformed settings and save failures must preserve the previous file and in-memory state.
+- Page reloads, hide/show, app exit and removal must not lose other objects or resurrect removed ones.
+- Generic pages and embedded/unmanaged frames may never read or control another object.
+- Browser widgets must load without a working Discord/default-session proxy.
+- Packaged modules/preload and persistent IDs must survive restart and relocations.
+
+### Task 1: Browser-object persistence model
+
+Files: browser-objects/model.cjs; test/browser-model.test.cjs.
+Interface: BrowserObjectStore(file), list/get/add/update/remove; validate URL and bounds; atomic file replacement.
+
+- [x] Write failing real temp-file tests for add/edit/remove/reload, unsafe inputs, malformed existing file and failed saves.
+- [x] Observe RED, implement the minimal model, run the complete available Node suite to GREEN.
+- [x] Commit the tested model.
+
+### Task 2: Isolated transparent browser windows and controls
+
+Files: browser-objects/controller.cjs, preload.cjs, overlay.cjs, dialog.cjs; test/browser-controller.test.cjs.
+Interface: BrowserObjectController receives Electron dependencies/store/save-menu hooks and exposes openAll/add/edit/remove/show/hide/menu/windowAtPoint/dispose. Dedicated IPC resolves only the sender's managed main frame.
+
+- [ ] Write failing tests for independent windows, menu actions, state isolation, lifecycle, IPC and dialog validation.
+- [ ] Implement transparent native options, isolated sessions, controls and sender-bound events; run the full suite.
+- [ ] Commit the controller and controls.
+
+### Task 3: App integration, packaged native acceptance and release
+
+Files: main.js, package.json/lock, README.md, test/native-browser.cjs, test/run-native-browser.cjs; local bootstrap/handoff outside the repo.
+
+- [ ] Integrate tray/hotkey menus and start browser windows before the Discord proxy. Keep legacy profile separate and preserve browser state on quit.
+- [ ] Add a real packaged-module Windows harness for local synthetic widgets, preload/IPC, session independence, editing/removal and reopen.
+- [ ] Bump 1.0.3, include browser modules in packaging, run the canonical Node suite and native build acceptance.
+- [ ] Review the whole branch fresh, resolve material findings with tests, merge/push within existing authorization, publish verified artifacts in PengTech Releases.
+- [ ] Prepare a native installation/configuration handoff with the actual private widget link only in a local bootstrap file.
