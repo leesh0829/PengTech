@@ -67,6 +67,22 @@ app.whenReady().then(async () => {
     await waitFor(async () => (await heart.webContents.executeJavaScript("getComputedStyle(document.body).backgroundColor")) === 'rgba(0, 0, 0, 0)', 'Widget background is not transparent.');
     assert.equal(await heart.webContents.executeJavaScript("document.body.textContent.includes('Discord')"), false);
     assert.equal(heart.isVisible(), true);
+    const beforeResize = heart.getBounds();
+    await heart.webContents.executeJavaScript(`(() => {
+      const root = document.getElementById('pengtech-browser-controls');
+      const handle = [...root.children].find(child => child.style.cursor === 'nwse-resize' && child.style.right === '0px' && child.style.bottom === '0px');
+      if (!handle) throw new Error('Missing actual resize handle');
+      handle.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,screenX:100,screenY:100}));
+      window.dispatchEvent(new PointerEvent('pointermove',{screenX:110,screenY:110}));
+    })()`);
+    await waitFor(() => read().objects.find(object => object.id === heartId).bounds.width === beforeResize.width+10, 'First pointer resize was not persisted.');
+    await sleep(100);
+    await heart.webContents.executeJavaScript("window.dispatchEvent(new PointerEvent('pointermove',{screenX:120,screenY:120}))");
+    await waitFor(() => read().objects.find(object => object.id === heartId).bounds.width === beforeResize.width+20, 'Continuous resize gesture was terminated after its first movement.');
+    await heart.webContents.executeJavaScript("window.dispatchEvent(new PointerEvent('pointerup',{screenX:120,screenY:120}));window.dispatchEvent(new PointerEvent('pointermove',{screenX:130,screenY:130}));");
+    await sleep(100);
+    assert.equal(heart.getBounds().width, beforeResize.width+20);
+
     await waitFor(() => browser('/legacy'), 'Existing Reactive window did not initialize without Discord.');
     session.defaultSession.webRequest.onBeforeRequest({ urls: [base+'/*'] }, (_details, callback) => callback({ cancel: true }));
     const outsider = new BrowserWindow({ show: false, width: 200, height: 100,

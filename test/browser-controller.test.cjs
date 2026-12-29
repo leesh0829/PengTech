@@ -15,7 +15,7 @@ class Contents extends EventEmitter {
   }
   setWindowOpenHandler(fn) { this.openHandler = fn; }
   async insertCSS(css) { this.css = css; }
-  async executeJavaScript(script) { this.script = script; }
+  async executeJavaScript(script) { this.script = script; if (this.scriptRunner) return this.scriptRunner(script); }
   send(channel, state) { this.sent.push({ channel, state }); }
   reloadIgnoringCache() { this.emit('did-finish-load'); }
 }
@@ -169,4 +169,28 @@ test('a form resource load failure is reported instead of silently appearing as 
   try {
     await assert.rejects(promptBrowserObject(controller.electron, { icon: '/fixture/icon.ico' }), /synthetic form load failure/);
   } finally { Window.loadFileFailure = false; }
+});
+
+
+test('a continuous resize gesture survives the main-process bounds updates until pointer release', async t => {
+  const { controller, store, ipcMain } = fixture(t);
+  const object = controller.add({ name: 'Heart', url: 'https://example.invalid/widget', bounds: { x: 0, y: 0, width: 200, height: 80 } });
+  const window = controller.window(object.id);
+  const { overlayDom } = require('./overlay-dom.cjs');
+  const dom = overlayDom({ resize: payload => ipcMain.emit('browser:resize', event(window), payload),
+    setEditMode: enabled => ipcMain.emit('browser:set-edit-mode', event(window), enabled) });
+  window.webContents.scriptRunner = dom.execute;
+  await controller.whenLoaded(object.id);
+  const root = dom.document.getElementById('pengtech-browser-controls');
+  const handle = root.children.find(child => child.style.cssText.includes('right:0;bottom:0;'));
+  assert(handle);
+  dom.pointer(handle, 'pointerdown');
+  dom.pointer(dom.window, 'pointermove', 10, 10);
+  await new Promise(resolve => setImmediate(resolve));
+  dom.pointer(dom.window, 'pointermove', 20, 20);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(store.get(object.id).bounds, { x: 0, y: 0, width: 220, height: 100 });
+  dom.pointer(dom.window, 'pointerup', 20, 20);
+  dom.pointer(dom.window, 'pointermove', 30, 30);
+  assert.equal(store.get(object.id).bounds.width, 220);
 });

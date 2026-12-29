@@ -61,3 +61,5 @@ Files: main.js, package.json/lock, README.md, test/native-browser.cjs, test/run-
 - Ruling: preserve the updater's primary-renderer startup gate via an explicit startup-window promise; a loaded unrelated widget must not acknowledge the update. Regression RED -> GREEN.
 - Model review: prevent saving a collection larger than the read limit and normalize persistent IDs before duplicate checks so Windows session folders cannot collide by case; both regressions RED -> GREEN.
 - Native Windows execution is pending CI; Node validation does not claim GUI acceptance.
+
+- Whole-branch fresh review: one Important resize-listener finding. Regression RED (210×90 vs 220×100), fixed by retaining controls during bounds-only updates; full canonical suite GREEN 32/32. Native harness extended with the same continuous gesture. No other actionable findings.

@@ -95,7 +95,8 @@ class BrowserObjectController {
     if (window && !window.isDestroyed()) {
       if (patch.bounds) window.setBounds(next.bounds);
       this.apply(id);
-      if (next.url !== previous.url) this.load(id, next.url); else void this.inject(id);
+      if (next.url !== previous.url) this.load(id, next.url);
+      else if (next.name !== previous.name || next.editMode !== previous.editMode) void this.inject(id);
     }
     this.changed(); return next;
   }
