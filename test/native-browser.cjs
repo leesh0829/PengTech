@@ -1,12 +1,24 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const traceFile = process.env.PENGTECH_NATIVE_TRACE;
+const trace = (stage, extra = {}) => { if (traceFile) fs.writeFileSync(traceFile, JSON.stringify({ stage, argv: process.argv, ...extra }, null, 2)); };
+trace('node-entry');
 const { app, BrowserWindow, Menu, dialog, session } = require('electron');
+trace('electron-api');
+if (process.argv.includes('--host-probe')) {
+  app.disableHardwareAcceleration();
+  app.setPath('userData', path.dirname(traceFile));
+  const deadline = setTimeout(() => { trace('host-timeout'); app.exit(1); }, 15000);
+  app.whenReady().then(() => { trace('host-ready'); console.log('PASS: native Electron host reaches app readiness.'); clearTimeout(deadline); app.quit(); });
+} else {
 const [directory, packaged, base, phase] = process.argv.slice(2);
 if (process.platform !== 'win32' || !directory || !packaged || !base?.startsWith('http://127.0.0.1:')) throw new Error('Owned Windows browser fixture arguments required.');
+trace('fixture-arguments');
 app.disableHardwareAcceleration();
 app.setName('PengTech native browser fixture');
 app.setPath('userData', directory);
+trace('fixture-profile');
 const file = path.join(directory, 'browser-objects.json');
 const legacyFile = path.join(directory, 'fugitech-window-state.json');
 const heartId = '00000000-0000-0000-0000-000000000001';
@@ -55,7 +67,9 @@ async function ready(window) {
 }
 app.whenReady().then(async () => {
   // Load the real packaged main process, not a test implementation or source substitute.
+  trace('before-packaged-main');
   require(path.join(packaged, 'main.js'));
+  trace('packaged-main-required');
   if (phase === '1') {
     const heart = await waitFor(() => browser('/one'), 'First independent browser window was not created.');
     const clock = await waitFor(() => browser('/two'), 'Second independent browser window was not created.');
@@ -127,3 +141,5 @@ app.whenReady().then(async () => {
   }
   clearTimeout(deadline); app.quit();
 }).catch(error => { console.error(error); app.exit(1); });
+
+}

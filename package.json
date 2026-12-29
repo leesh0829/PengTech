@@ -7,12 +7,13 @@
     "start": "electron .",
     "validate": "node --check main.js && node --check preload.js",
     "build": "electron-builder",
-    "build:win": "npm run build:win:nsis && npm run build:win:portable && npm run test:browser-native",
+    "build:win": "npm run test:browser-host && npm run build:win:nsis && npm run build:win:portable && npm run test:browser-native",
     "build:win:nsis": "electron-builder --win nsis --config.nsis.artifactName=PengTech-Floating-Viewer-${version}-setup.${ext}",
     "build:win:portable": "electron-builder --win portable --config.portable.artifactName=PengTech-Floating-Viewer-${version}-portable.${ext}",
     "test:updates": "npm test",
-    "test": "node --check main.js && node --check preload.js && node --check browser-objects/form.js && node --check test/native-browser.cjs && node --check test/run-native-browser.cjs && node --test test/*.test.cjs windows-update/client.test.cjs",
-    "test:browser-native": "node test/run-native-browser.cjs"
+    "test": "node --check main.js && node --check preload.js && node --check browser-objects/form.js && node --check test/check-electron-host.cjs && node --check test/native-browser.cjs && node --check test/run-native-browser.cjs && node --test test/*.test.cjs windows-update/client.test.cjs",
+    "test:browser-native": "node test/run-native-browser.cjs",
+    "test:browser-host": "node test/check-electron-host.cjs"
   },
   "keywords": [
     "electron",

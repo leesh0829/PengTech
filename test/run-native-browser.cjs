@@ -13,11 +13,19 @@ const server = http.createServer((_request, response) => {
 });
 function phase(number, base) {
   return new Promise((resolve, reject) => {
-    const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
-    const child = spawn(require('electron'), [path.join(__dirname, 'native-browser.cjs'), directory, packaged, base, String(number)], { env, stdio: 'inherit' });
+    const trace = path.join(directory, `phase-${number}-trace.json`);
+    const env = { ...process.env, ELECTRON_ENABLE_LOGGING: '1', ELECTRON_ENABLE_STACK_DUMPING: '1', PENGTECH_NATIVE_TRACE: trace };
+    for (const key of Object.keys(env)) if (key.toUpperCase() === 'ELECTRON_RUN_AS_NODE' || key.toUpperCase() === 'ELECTRON_NO_ATTACH_CONSOLE') delete env[key];
+    const child = spawn(require('electron'), [path.join(__dirname, 'native-browser.cjs'), directory, packaged, base, String(number)], { env, stdio: ['ignore','pipe','pipe'] });
+    let output = '';
+    for (const [stream,destination] of [[child.stdout,process.stdout],[child.stderr,process.stderr]]) stream.on('data', data => { destination.write(data); if (output.length < 4*1024*1024) output += data; });
     const deadline = setTimeout(() => { child.kill(); reject(new Error('Owned synthetic Electron acceptance timed out.')); }, 70000);
     child.once('error', error => { clearTimeout(deadline); reject(error); });
-    child.once('exit', code => { clearTimeout(deadline); code === 0 ? resolve() : reject(new Error(`Native browser acceptance phase ${number} exited ${code}`)); });
+    child.once('exit', code => {
+      clearTimeout(deadline);
+      if (code === 0) resolve();
+      else { console.error('Native entry trace:', fs.existsSync(trace) ? fs.readFileSync(trace,'utf8') : 'entrypoint not reached'); console.error(output); reject(new Error(`Native browser acceptance phase ${number} exited ${code}`)); }
+    });
   });
 }
 (async () => {
